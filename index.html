@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PANORAMA OPTICALS - Billing System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/x-icon" href="Black and White Minimalist Professional Initial Logo.png">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .sidebar-link {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            /* Hidden by default */
+            position: fixed;
+            /* Stay in place */
+            z-index: 100;
+            /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%;
+            /* Full width */
+            height: 100%;
+            /* Full height */
+            overflow: auto;
+            /* Enable scroll if needed */
+            background-color: rgba(0, 0, 0, 0.5);
+            /* Black w/ opacity */
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 24px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 0.5rem;
+            animation: slide-down 0.3s ease-out;
+        }
+
+        @keyframes slide-down {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .print-area {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            .print-area,
+            .print-area * {
+                visibility: visible;
+            }
+
+            .print-area {
+                position: absolute;
+                display: block;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+
+            .invoice-half-page {
+                height: 50vh;
+                width: 100%;
+                page-break-inside: avoid;
+                box-sizing: border-box;
+                padding: 1cm;
+            }
+
+            .invoice-half-page:first-child { border-bottom: 1px dashed #999; }
+        }
+
+        #auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eef2ff;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100">
+
+    <!-- Authentication Container -->
+    <div id="auth-container">
+        <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-lg">
+            <!-- Login Form -->
+            <div id="login-form">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">Welcome Back!</h2>
+                <p class="text-center text-gray-500 mb-8">Login to access your dashboard.</p>
+                <form id="login-form-fields">
+                    <div class="mb-4">
+                        <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Email
+                            Address</label>
+                        <input type="email" id="login-email" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="login-password"
+                            class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="login-password" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition-colors">Login</button>
+                </form>
+                <p class="text-center text-sm text-gray-600 mt-6">
+                    Don't have an account? <a href="#" id="show-register"
+                        class="font-medium text-indigo-600 hover:text-indigo-500">Create one</a>
+                </p>
+            </div>
+            <!-- Registration Form -->
+            <div id="register-form" class="hidden">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">Create Account</h2>
+                <p class="text-center text-gray-500 mb-8">Get started with your new account.</p>
+                <form id="register-form-fields">
+                    <div class="mb-4">
+                        <label for="register-email" class="block text-sm font-medium text-gray-700 mb-1">Email
+                            Address</label>
+                        <input type="email" id="register-email" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="register-password"
+                            class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="register-password" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="register-confirm-password"
+                            class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                        <input type="password" id="register-confirm-password" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition-colors">Create
+                        Account</button>
+                </form>
+                <p class="text-center text-sm text-gray-600 mt-6">
+                    Already have an account? <a href="#" id="show-login"
+                        class="font-medium text-indigo-600 hover:text-indigo-500">Login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="hidden h-screen w-full flex">
+        <!-- Sidebar -->
+        <aside id="sidebar"
+            class="w-64 bg-gray-800 text-white flex flex-col fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 ease-in-out md:relative md:translate-x-0">
+            <div class="h-20 flex items-center justify-center bg-gray-900">
+                <h1 class="text-xl font-bold tracking-wider">PANORAMA OPTICALS</h1>
+            </div>
+            <nav class="flex-1 px-4 py-6 space-y-2">
+                <a href="#" id="nav-dashboard" class="sidebar-link flex items-center px-4 py-2 rounded-lg">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard
+                </a>
+                <a href="#" id="nav-billing" class="sidebar-link flex items-center px-4 py-2 rounded-lg">
+                    <i data-lucide="receipt" class="w-5 h-5 mr-3"></i> New Invoice
+                </a>
+                <a href="#" id="nav-inventory" class="sidebar-link flex items-center px-4 py-2 rounded-lg">
+                    <i data-lucide="package" class="w-5 h-5 mr-3"></i> Inventory
+                </a>
+                <a href="#" id="nav-customers" class="sidebar-link flex items-center px-4 py-2 rounded-lg">
+                    <i data-lucide="users" class="w-5 h-5 mr-3"></i> Customers
+                </a>
+                <a href="#" id="nav-invoices" class="sidebar-link flex items-center px-4 py-2 rounded-lg">
+                    <i data-lucide="history" class="w-5 h-5 mr-3"></i> Invoice History
+                </a>
+            </nav>
+            <div class="p-4 border-t border-gray-700">
+                <button id="logout-btn"
+                    class="w-full flex items-center justify-center bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 transition-colors">
+                    <i data-lucide="log-out" class="w-5 h-5 mr-2"></i> Logout
+                </button>
+                <p class="text-sm text-gray-400 mt-4">User ID:</p>
+                <p id="userIdDisplay" class="text-xs text-gray-300 break-words"></p>
+            </div>
+        </aside>
+
+        <!-- Sidebar Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black opacity-50 z-20 hidden md:hidden"></div>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Mobile Header -->
+            <header class="md:hidden bg-white shadow-md z-10">
+                <div class="flex justify-between items-center p-4">
+                    <button id="mobile-menu-btn" class="text-gray-600 hover:text-gray-800">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <h1 class="text-lg font-bold text-gray-800">PANORAMA OPTICALS</h1>
+                    <div class="w-6"></div> <!-- Spacer to balance the button -->
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6 lg:p-10 overflow-auto">
+
+            <!-- Page: Dashboard -->
+            <div id="page-dashboard" class="page">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-md flex items-center">
+                        <div class="p-4 bg-blue-100 rounded-full mr-4"><i data-lucide="indian-rupee"
+                                class="w-8 h-8 text-blue-600"></i></div>
+                        <div>
+                            <p class="text-gray-500">Today's Sales</p>
+                            <p id="dashboard-today-sales" class="text-2xl font-bold">₹0.00</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md flex items-center">
+                        <div class="p-4 bg-green-100 rounded-full mr-4"><i data-lucide="receipt"
+                                class="w-8 h-8 text-green-600"></i></div>
+                        <div>
+                            <p class="text-gray-500">Invoices Today</p>
+                            <p id="dashboard-today-invoices" class="text-2xl font-bold">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md flex items-center">
+                        <div class="p-4 bg-yellow-100 rounded-full mr-4"><i data-lucide="users"
+                                class="w-8 h-8 text-yellow-600"></i></div>
+                        <div>
+                            <p class="text-gray-500">Total Customers</p>
+                            <p id="dashboard-total-customers" class="text-2xl font-bold">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md flex items-center">
+                        <div class="p-4 bg-red-100 rounded-full mr-4"><i data-lucide="package-x"
+                                class="w-8 h-8 text-red-600"></i></div>
+                        <div>
+                            <p class="text-gray-500">Low Stock Items</p>
+                            <p id="dashboard-low-stock" class="text-2xl font-bold">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-lg font-semibold mb-4">Recent Invoices</h3>
+                        <div id="dashboard-recent-invoices" class="space-y-3 h-64 overflow-y-auto">
+                            <p class="text-gray-500">No recent invoices.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-lg font-semibold mb-4">Low Stock Items (<10) </h3>
+                                <div id="dashboard-low-stock-items" class="space-y-3 h-64 overflow-y-auto">
+                                    <p class="text-gray-500">No items with low stock.</p>
+                                </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: New Invoice / Billing -->
+            <div id="page-billing" class="page hidden">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">New Invoice</h2>
+                <div class="bg-white p-8 rounded-xl shadow-md">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="billing-customer-search" class="block text-sm font-medium text-gray-700">Search
+                                Customer (Name/Phone)</label>
+                            <div class="relative">
+                                <input type="text" id="billing-customer-search"
+                                    class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                                <div id="billing-customer-results"
+                                    class="absolute z-10 w-full bg-white border border-gray-300 rounded-md mt-1 max-h-60 overflow-auto hidden">
+                                </div>
+                            </div>
+                            <button id="billing-add-customer-btn"
+                                class="mt-2 text-sm text-indigo-600 hover:text-indigo-800">+ Add New Customer</button>
+                        </div>
+                        <div id="billing-customer-details" class="text-sm text-gray-600 bg-gray-50 p-4 rounded-md">
+                            <p class="font-semibold">Select a customer to begin.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t pt-6">
+                        <h3 class="text-lg font-semibold mb-4">Patient & Prescription</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input type="text" id="billing-patient-name" placeholder="Patient Name (if different)"
+                                class="block w-full border-gray-300 rounded-md shadow-sm">
+                            <input type="text" id="billing-doctor-name" placeholder="Referred by Dr."
+                                class="block w-full border-gray-300 rounded-md shadow-sm">
+                            <textarea id="billing-prescription"
+                                placeholder="Prescription Details (e.g., RE: -1.50, LE: -1.75)" rows="2"
+                                class="col-span-1 md:col-span-3 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t pt-6">
+                        <h3 class="text-lg font-semibold mb-4">Invoice Items</h3>
+                        <div class="flex flex-col md:flex-row gap-4 mb-4">
+                            <div class="flex-grow relative">
+                                <label for="billing-item-search" class="block text-sm font-medium text-gray-700">Search
+                                    Product</label>
+                                <input type="text" id="billing-item-search"
+                                    class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                                <div id="billing-item-results"
+                                    class="absolute z-10 w-full bg-white border border-gray-300 rounded-md mt-1 max-h-60 overflow-auto hidden">
+                                </div>
+                            </div>
+                            <div class="w-full md:w-24">
+                                <label for="billing-item-qty"
+                                    class="block text-sm font-medium text-gray-700">Qty</label>
+                                <input type="number" id="billing-item-qty" value="1" min="1"
+                                    class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                            </div>
+                            <div class="w-full md:w-auto">
+                                <label class="block text-sm font-medium text-transparent">.</label>
+                                <button id="billing-add-item-btn"
+                                    class="mt-1 w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 flex items-center justify-center">
+                                    <i data-lucide="plus" class="w-5 h-5 mr-1"></i> Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Item</th>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Qty</th>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Unit Price</th>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Total</th>
+                                        <th
+                                            class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="billing-items-table" class="bg-white divide-y divide-gray-200">
+                                    <!-- Items will be added here -->
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-gray-500">No items added yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t pt-6 flex flex-col md:flex-row justify-between items-start">
+                        <div class="w-full md:w-1/2">
+                            <label for="billing-notes" class="block text-sm font-medium text-gray-700">Notes</label>
+                            <textarea id="billing-notes" rows="3"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                        </div>
+                        <div class="w-full md:w-1/3 mt-4 md:mt-0">
+                            <div class="space-y-2">
+                                <div class="flex justify-between"><span>Subtotal</span><span
+                                        id="billing-subtotal">₹0.00</span></div>
+                                <div class="flex justify-between items-center">
+                                    <span>Discount (₹)</span>
+                                    <input type="number" id="billing-discount" value="0"
+                                        class="w-24 text-right border-gray-300 rounded-md shadow-sm">
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span>GST (%)</span>
+                                    <input type="number" id="billing-gst" value="12"
+                                        class="w-24 text-right border-gray-300 rounded-md shadow-sm">
+                                </div>
+                                <div class="flex justify-between text-xl font-bold border-t pt-2 mt-2"><span>Grand
+                                        Total</span><span id="billing-grand-total">₹0.00</span></div>
+                                <div class="flex justify-between items-center mt-2">
+                                    <span>Advance (₹)</span>
+                                    <input type="number" id="billing-advance" value="0"
+                                        class="w-24 text-right border-gray-300 rounded-md shadow-sm">
+                                </div>
+                                <div class="flex justify-between text-lg font-bold pt-2 mt-2 text-red-600">
+                                    <span>Due Amount</span>
+                                    <span id="billing-due-amount">₹0.00</span>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <label for="billing-payment-method"
+                                    class="block text-sm font-medium text-gray-700">Payment Method</label>
+                                <select id="billing-payment-method"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                                    <option>Cash</option>
+                                    <option>UPI (Online)</option>
+                                </select>
+                            </div>
+                            <button id="billing-generate-invoice"
+                                class="mt-4 w-full bg-green-600 text-white py-3 rounded-md hover:bg-green-700 text-lg font-semibold flex items-center justify-center">
+                                <i data-lucide="file-check" class="w-6 h-6 mr-2"></i> Generate & Print Invoice
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Inventory -->
+            <div id="page-inventory" class="page hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Inventory</h2>
+                    <button id="inventory-add-btn"
+                        class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 flex items-center">
+                        <i data-lucide="plus" class="w-5 h-5 mr-2"></i> Add New Item
+                    </button>
+                </div>
+                <div class="mb-4">
+                    <input type="text" id="inventory-search" placeholder="Search inventory..."
+                        class="w-full md:w-1/3 border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-md">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Name</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Category</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Brand</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Stock</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Price (₹)</th>
+                                    <th
+                                        class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Inventory items will be listed here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Customers -->
+            <div id="page-customers" class="page hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Customers</h2>
+                    <button id="customers-add-btn"
+                        class="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 flex items-center">
+                        <i data-lucide="plus" class="w-5 h-5 mr-2"></i> Add New Customer
+                    </button>
+                </div>
+                <div class="mb-4">
+                    <input type="text" id="customer-search" placeholder="Search customers..."
+                        class="w-full md:w-1/3 border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-md">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Name</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Phone</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Email</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Address</th>
+                                    <th
+                                        class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Customer list will be here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Invoice History -->
+            <div id="page-invoices" class="page hidden">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Invoice History</h2>
+                <div class="mb-4">
+                    <input type="text" id="invoice-history-search"
+                        placeholder="Search by Invoice ID or Customer Name..."
+                        class="w-full md:w-1/3 border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-md">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Invoice ID</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Date</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Customer</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Amount</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Status</th>
+                                    <th
+                                        class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoices-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Invoice history will be listed here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main></div>
+    </div>
+
+    <!-- Modal for adding/editing inventory/customer -->
+    <div id="form-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-xl font-bold">Modal Title</h3>
+                <button id="modal-close-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="modal-form">
+                <!-- Form fields will be injected here -->
+            </form>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qr-modal" class="modal">
+        <div class="modal-content max-w-sm text-center">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Scan to Pay</h3>
+                <button id="qr-close-btn" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div class="flex justify-center my-4">
+                <div id="qr-code" class="p-2 bg-white inline-block border"></div>
+            </div>
+            <p class="text-gray-700 my-2">Amount to be paid:</p>
+            <p id="qr-amount" class="text-3xl font-bold text-gray-900 mb-4">₹0.00</p>
+            <p id="qr-upi-id" class="text-sm text-gray-500"></p>
+            <div class="mt-6 flex flex-col space-y-2">
+                <button id="qr-confirm-btn"
+                    class="bg-green-600 text-white py-2 px-4 rounded-md w-full hover:bg-green-700">Payment Received &
+                    Print</button>
+                <button id="qr-print-unpaid-btn"
+                    class="bg-gray-500 text-white py-2 px-4 rounded-md w-full hover:bg-gray-600">Print as Unpaid</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert/Confirm Modal -->
+    <div id="alert-modal" class="modal">
+        <div class="modal-content max-w-sm">
+            <h3 id="alert-title" class="text-lg font-bold">Alert</h3>
+            <p id="alert-message" class="text-gray-700 my-4">Message goes here.</p>
+            <div id="alert-buttons" class="flex justify-end space-x-2">
+                <button id="alert-ok-btn" class="bg-indigo-600 text-white py-2 px-4 rounded-md">OK</button>
+                <button id="alert-cancel-btn" class="bg-gray-300 text-gray-800 py-2 px-4 rounded-md">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Area for printing invoice -->
+    <div id="invoice-print-area" class="print-area"></div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CONFIG & INITIALIZATION ---
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA3sUMk7IYFMexTq24yoNhLncBAy6Q7x9M",
+            authDomain: "billing-app-25d29.firebaseapp.com",
+            projectId: "billing-app-25d29",
+            storageBucket: "billing-app-25d29.firebasestorage.app",
+            messagingSenderId: "913994745918",
+            appId: "1:913994745918:web:1d899135033293a643a96f",
+            measurementId: "G-QWWG20FJSM"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'panorama-opticals-default';
+
+        const app = initializeApp(firebaseConfig);
+        // --- UPI Configuration ---
+        const UPI_ID = '9955048868@superyes'; // IMPORTANT: Change this to your UPI ID
+        const UPI_PAYEE_NAME = 'Panorama Opticals';
+
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let userId = null;
+        let isAuthReady = false;
+
+        let inventoryCache = [];
+        let customersCache = [];
+        let invoicesCache = [];
+
+        let currentInvoice = {
+            customer: null, items: [], discount: 0, gst: 12, subtotal: 0, grandTotal: 0, advance: 0, dueAmount: 0,
+        };
+
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+
+
+        // --- AUTHENTICATION ---
+        async function initializeAuth() {
+            try {
+                await setPersistence(auth, inMemoryPersistence);
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('userIdDisplay').textContent = userId;
+                        isAuthReady = true;
+
+                        authContainer.style.display = 'none';
+                        appContainer.classList.remove('hidden');
+
+                        initializeAppState();
+                    } else {
+                        userId = null;
+                        isAuthReady = false;
+                        authContainer.style.display = 'flex';
+                        appContainer.classList.add('hidden');
+                    }
+                });
+            } catch (error) {
+                console.error("Authentication Error:", error);
+                showAlert(`Authentication failed: ${error.message}.`);
+            }
+        }
+
+        // --- FIRESTORE COLLECTION REFERENCES ---
+        let inventoryCol, customersCol, invoicesCol;
+        function initializeCollections() {
+            if (!userId) return;
+            const basePath = `artifacts/${appId}/public/data`;
+            inventoryCol = collection(db, `${basePath}/inventory`);
+            customersCol = collection(db, `${basePath}/customers`);
+            invoicesCol = collection(db, `${basePath}/invoices`);
+        }
+
+        // --- APP STATE INITIALIZATION ---
+        function initializeAppState() {
+            if (!isAuthReady) return;
+            initializeCollections();
+            setupNavigation();
+            loadInitialData();
+            lucide.createIcons();
+        }
+
+        function loadInitialData() {
+            if (!isAuthReady) return;
+            try {
+                onSnapshot(inventoryCol, snapshot => {
+                    inventoryCache = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderInventoryTable();
+                    updateDashboardMetrics();
+                }, err => showAlert("Could not load inventory. Check Firestore rules."));
+
+                onSnapshot(customersCol, snapshot => {
+                    customersCache = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderCustomersTable();
+                    updateDashboardMetrics();
+                }, err => showAlert("Could not load customers. Check Firestore rules."));
+
+                onSnapshot(query(invoicesCol), snapshot => {
+                    invoicesCache = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderInvoicesTable();
+                    updateDashboardMetrics();
+                }, err => showAlert("Could not load invoices. Check Firestore rules."));
+            } catch (error) {
+                showAlert(`Error initializing data listeners: ${error.message}.`);
+            }
+        }
+
+        // --- NAVIGATION ---
+        const pages = document.querySelectorAll('.page');
+        const navLinks = document.querySelectorAll('.sidebar-link');
+
+        function showPage(pageId) {
+            pages.forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+
+            navLinks.forEach(link => link.classList.remove('active'));
+            document.getElementById(`nav-${pageId.split('-')[1]}`).classList.add('active');
+        }
+
+        function setupNavigation() {
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = `page-${link.id.split('-')[1]}`;
+                    showPage(pageId);
+                });
+            });
+            showPage('page-dashboard');
+        }
+
+        // --- UI RENDERING FUNCTIONS (Summarized for brevity) ---
+        function renderInventoryTable(filter = '') {
+            const tbody = document.getElementById('inventory-table');
+            const filtered = inventoryCache.filter(item =>
+                (item.name || '').toLowerCase().includes(filter.toLowerCase()) ||
+                (item.brand || '').toLowerCase().includes(filter.toLowerCase())
+            );
+            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">No inventory items found.</td></tr>`; return; }
+            tbody.innerHTML = filtered.map(item => `<tr class="item-row" data-id="${item.id}"><td class="px-6 py-4 whitespace-nowrap">${item.name}</td><td class="px-6 py-4 whitespace-nowrap">${item.category}</td><td class="px-6 py-4 whitespace-nowrap">${item.brand}</td><td class="px-6 py-4 whitespace-nowrap ${item.stock < 10 ? 'text-red-600 font-bold' : ''}">${item.stock}</td><td class="px-6 py-4 whitespace-nowrap">₹${parseFloat(item.price || 0).toFixed(2)}</td><td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"><button class="inventory-edit-btn text-indigo-600 hover:text-indigo-900">Edit</button><button class="inventory-delete-btn text-red-600 hover:text-red-900 ml-4">Delete</button></td></tr>`).join('');
+            lucide.createIcons();
+        }
+        function renderCustomersTable(filter = '') {
+            const tbody = document.getElementById('customers-table');
+            const filtered = customersCache.filter(c => (c.name || '').toLowerCase().includes(filter.toLowerCase()) || (c.phone || '').toLowerCase().includes(filter.toLowerCase()));
+            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">No customers found.</td></tr>`; return; }
+            tbody.innerHTML = filtered.map(customer => `<tr class="item-row" data-id="${customer.id}"><td class="px-6 py-4 whitespace-nowrap">${customer.name}</td><td class="px-6 py-4 whitespace-nowrap">${customer.phone}</td><td class="px-6 py-4 whitespace-nowrap">${customer.email || 'N/A'}</td><td class="px-6 py-4 whitespace-nowrap">${customer.address || 'N/A'}</td><td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"><button class="customer-edit-btn text-indigo-600 hover:text-indigo-900">Edit</button></td></tr>`).join('');
+        }
+        function renderInvoicesTable(filter = '') {
+            const tbody = document.getElementById('invoices-table');
+            const filtered = invoicesCache.filter(inv => {
+                const customer = customersCache.find(c => c.id === inv.customerId);
+                const customerName = customer ? customer.name : "Unknown";
+                const displayId = inv.invoiceDisplayId || inv.id;
+                return displayId.toLowerCase().includes(filter.toLowerCase()) || customerName.toLowerCase().includes(filter.toLowerCase());
+            }).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">No invoices found.</td></tr>`; return; }
+            tbody.innerHTML = filtered.map(invoice => {
+                const customer = customersCache.find(c => c.id === invoice.customerId);
+                const isPaid = invoice.paymentStatus === 'Paid' || (invoice.paymentStatus === undefined && invoice.paymentMethod !== 'Due');
+                const paymentStatusClass = isPaid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                const statusText = invoice.paymentStatus || (isPaid ? 'Paid' : 'Unpaid');
+                const invoiceDate = invoice.createdAt?.seconds ? new Date(invoice.createdAt.seconds * 1000).toLocaleDateString() : 'Pending';
+                const displayId = invoice.invoiceDisplayId || invoice.id.substring(0, 8) + '...';
+                const markPaidButton = !isPaid ? `<button class="mark-paid-btn text-green-600 hover:text-green-900 ml-4">Mark as Paid</button>` : '';
+                return `<tr class="item-row" data-id="${invoice.id}"><td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayId}</td><td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${invoiceDate}</td><td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${customer ? customer.name : 'Unknown Customer'}</td><td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹${(invoice.grandTotal || 0).toFixed(2)}</td><td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${paymentStatusClass}">${statusText}</span></td><td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"><button class="invoice-view-btn text-indigo-600 hover:text-indigo-900">View/Print</button>${markPaidButton}</td></tr>`;
+            }).join('');
+        }
+        function updateDashboardMetrics() {
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const todaysInvoices = invoicesCache.filter(inv => inv.createdAt && inv.createdAt.toDate() >= today);
+            document.getElementById('dashboard-today-sales').textContent = `₹${todaysInvoices.reduce((s, i) => s + (i.grandTotal || 0), 0).toFixed(2)}`;
+            document.getElementById('dashboard-today-invoices').textContent = todaysInvoices.length;
+            document.getElementById('dashboard-total-customers').textContent = customersCache.length;
+            const lowStockItems = inventoryCache.filter(item => (item.stock || 0) < 10);
+            document.getElementById('dashboard-low-stock').textContent = lowStockItems.length;
+            const recentInvoices = invoicesCache.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 5);
+            const recentInvoicesContainer = document.getElementById('dashboard-recent-invoices');
+            if (recentInvoices.length > 0) { recentInvoicesContainer.innerHTML = recentInvoices.map(inv => { const customer = customersCache.find(c => c.id === inv.customerId); const displayId = inv.invoiceDisplayId || inv.id.substring(0, 8); return `<div class="flex justify-between items-center text-sm p-2 rounded hover:bg-gray-50"><div><p class="font-semibold">${customer ? customer.name : 'N/A'}</p><p class="text-xs text-gray-500">${displayId}</p></div><p class="font-medium">₹${(inv.grandTotal || 0).toFixed(2)}</p></div>`; }).join(''); } else { recentInvoicesContainer.innerHTML = `<p class="text-gray-500">No recent invoices.</p>`; }
+            const lowStockContainer = document.getElementById('dashboard-low-stock-items');
+            if (lowStockItems.length > 0) { lowStockContainer.innerHTML = lowStockItems.map(item => `<div class="flex justify-between items-center text-sm p-2 rounded hover:bg-gray-50"><div><p class="font-semibold">${item.name}</p><p class="text-xs text-gray-500">${item.brand}</p></div><p class="font-bold text-red-600">${item.stock}</p></div>`).join(''); } else { lowStockContainer.innerHTML = `<p class="text-gray-500">No items with low stock.</p>`; }
+        }
+
+        // --- MODAL HANDLING ---
+        const modal = document.getElementById('form-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalForm = document.getElementById('modal-form');
+        let currentEditId = null;
+        function openModal(title, formHtml, submitHandler) {
+            modalTitle.textContent = title;
+            modalForm.innerHTML = formHtml;
+            modal.style.display = 'block';
+            modalForm.onsubmit = async (e) => { e.preventDefault(); await submitHandler(new FormData(modalForm)); closeModal(); };
+        }
+        function closeModal() { modal.style.display = 'none'; modalForm.innerHTML = ''; currentEditId = null; }
+
+        // --- ALERT/CONFIRM MODAL ---
+        const alertModal = document.getElementById('alert-modal');
+        function showAlert(message, title = 'Alert') {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('alert-cancel-btn').style.display = 'none';
+            alertModal.style.display = 'block';
+            return new Promise(resolve => { document.getElementById('alert-ok-btn').onclick = () => { alertModal.style.display = 'none'; resolve(true); }; });
+        }
+        function showConfirm(message, title = 'Confirm') {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('alert-cancel-btn').style.display = 'inline-block';
+            alertModal.style.display = 'block';
+            return new Promise(resolve => {
+                document.getElementById('alert-ok-btn').onclick = () => { alertModal.style.display = 'none'; resolve(true); };
+                document.getElementById('alert-cancel-btn').onclick = () => { alertModal.style.display = 'none'; resolve(false); };
+            });
+        }
+
+        // --- INVENTORY & CUSTOMER FORMS & SUBMISSIONS (Summarized) ---
+        const inventoryFormHtml = (item = {}) => `<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><input type="text" name="name" placeholder="Item Name" required class="col-span-2 p-2 border rounded" value="${item.name || ''}"><input type="text" name="category" placeholder="Category" required class="p-2 border rounded" value="${item.category || ''}"><input type="text" name="brand" placeholder="Brand" required class="p-2 border rounded" value="${item.brand || ''}"><input type="number" name="stock" placeholder="Stock" required class="p-2 border rounded" value="${item.stock || ''}"><input type="number" name="price" step="0.01" placeholder="Price (₹)" required class="p-2 border rounded" value="${item.price || ''}"></div><button type="submit" class="mt-4 w-full bg-indigo-600 text-white p-2 rounded">Save Item</button>`;
+        async function handleInventorySubmit(formData) { const data = { name: formData.get('name'), category: formData.get('category'), brand: formData.get('brand'), stock: parseInt(formData.get('stock')), price: parseFloat(formData.get('price')) }; try { if (currentEditId) await setDoc(doc(inventoryCol, currentEditId), data); else await addDoc(inventoryCol, data); showAlert(currentEditId ? 'Item updated!' : 'Item added!'); } catch (e) { showAlert(`Error: ${e.message}`); } }
+        const customerFormHtml = (c = {}) => `<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><input type="text" name="name" placeholder="Full Name" required class="p-2 border rounded" value="${c.name || ''}"><input type="tel" name="phone" placeholder="Phone" required class="p-2 border rounded" value="${c.phone || ''}"><input type="email" name="email" placeholder="Email" class="col-span-2 p-2 border rounded" value="${c.email || ''}"><textarea name="address" placeholder="Address" rows="3" class="col-span-2 p-2 border rounded">${c.address || ''}</textarea></div><button type="submit" class="mt-4 w-full bg-indigo-600 text-white p-2 rounded">Save Customer</button>`;
+        async function handleCustomerSubmit(formData) { const data = { name: formData.get('name'), phone: formData.get('phone'), email: formData.get('email'), address: formData.get('address') }; try { if (currentEditId) { await setDoc(doc(customersCol, currentEditId), data); } else { const newRef = await addDoc(customersCol, data); if (document.getElementById('page-billing').style.display !== 'none') { selectCustomerForBilling({ id: newRef.id, ...data }); } } showAlert(currentEditId ? 'Customer updated!' : 'Customer added!'); } catch (e) { showAlert(`Error: ${e.message}`); } }
+
+        // --- BILLING PAGE LOGIC ---
+        let selectedItemForBilling = null;
+        function selectCustomerForBilling(customer) {
+            currentInvoice.customer = customer;
+            document.getElementById('billing-customer-details').innerHTML = `<p><strong>Name:</strong> ${customer.name}</p><p><strong>Phone:</strong> ${customer.phone}</p><p><strong>Address:</strong> ${customer.address || 'N/A'}</p>`;
+            document.getElementById('billing-customer-search').value = `${customer.name} - ${customer.phone}`;
+            document.getElementById('billing-customer-results').classList.add('hidden');
+        }
+        function renderInvoiceItems() {
+            const tbody = document.getElementById('billing-items-table');
+            if (currentInvoice.items.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">No items added yet.</td></tr>`; return; }
+            tbody.innerHTML = currentInvoice.items.map((item, index) => `<tr><td class="px-6 py-4">${item.name} (${item.brand})</td><td class="px-6 py-4">${item.qty}</td><td class="px-6 py-4">₹${(item.price || 0).toFixed(2)}</td><td class="px-6 py-4">₹${(item.total || 0).toFixed(2)}</td><td class="px-6 py-4 text-right"><button data-index="${index}" class="billing-remove-item-btn text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join('');
+            lucide.createIcons();
+        }
+        function calculateTotals() {
+            const subtotal = currentInvoice.items.reduce((sum, item) => sum + (item.total || 0), 0);
+            const discount = parseFloat(document.getElementById('billing-discount').value) || 0;
+            const gstPercent = parseFloat(document.getElementById('billing-gst').value) || 0;
+            const advance = parseFloat(document.getElementById('billing-advance').value) || 0;
+            const totalAfterDiscount = subtotal - discount;
+            const grandTotal = totalAfterDiscount + (totalAfterDiscount * (gstPercent / 100));
+            const dueAmount = grandTotal - advance;
+
+            currentInvoice.subtotal = subtotal; currentInvoice.discount = discount; currentInvoice.gst = gstPercent; currentInvoice.grandTotal = grandTotal; currentInvoice.advance = advance; currentInvoice.dueAmount = dueAmount;
+
+            document.getElementById('billing-subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+            document.getElementById('billing-grand-total').textContent = `₹${grandTotal.toFixed(2)}`;
+            document.getElementById('billing-due-amount').textContent = `₹${dueAmount.toFixed(2)}`;
+        }
+        async function handleGenerateInvoice() {
+            if (!currentInvoice.customer) return showAlert('Please select a customer.');
+            if (currentInvoice.items.length === 0) return showAlert('Please add at least one item.');
+
+            const year = new Date().getFullYear();
+            const phone = currentInvoice.customer.phone;
+            if (!phone || phone.length < 3) {
+                return showAlert('Customer phone number is invalid or too short to generate an invoice ID.');
+            }
+            const lastThree = phone.slice(-3);
+            const baseDisplayId = `${year}${lastThree}`;
+
+            const existingInvoices = invoicesCache.filter(inv => inv.invoiceDisplayId && inv.invoiceDisplayId.startsWith(baseDisplayId));
+            let maxSuffix = -1;
+            existingInvoices.forEach(inv => {
+                const parts = inv.invoiceDisplayId.split('-');
+                if (parts.length === 1 && maxSuffix < 0) { maxSuffix = 0; }
+                else if (parts.length > 1) {
+                    const suffix = parseInt(parts[parts.length - 1]);
+                    if (!isNaN(suffix) && suffix > maxSuffix) { maxSuffix = suffix; }
+                }
+            });
+            const newSuffix = maxSuffix + 1;
+            const newInvoiceDisplayId = newSuffix === 0 ? baseDisplayId : `${baseDisplayId}-${newSuffix}`;
+
+            const paymentMethod = document.getElementById('billing-payment-method').value;
+            const paymentStatus = currentInvoice.dueAmount > 0 ? 'Unpaid' : 'Paid';
+
+            const invoiceData = { invoiceDisplayId: newInvoiceDisplayId, customerId: currentInvoice.customer.id, items: currentInvoice.items.map(({ id, name, brand, qty, price, total }) => ({ id, name, brand, qty, price, total })), subtotal: currentInvoice.subtotal, discount: currentInvoice.discount, gstPercent: currentInvoice.gst, grandTotal: currentInvoice.grandTotal, advance: currentInvoice.advance, dueAmount: currentInvoice.dueAmount, paymentMethod: paymentMethod, paymentStatus: paymentStatus, notes: document.getElementById('billing-notes').value, patientName: document.getElementById('billing-patient-name').value, doctorName: document.getElementById('billing-doctor-name').value, prescription: document.getElementById('billing-prescription').value, createdAt: serverTimestamp(), createdBy: userId };
+            try {
+                const batch = writeBatch(db);
+                const invoiceRef = doc(collection(db, `artifacts/${appId}/public/data/invoices`));
+                batch.set(invoiceRef, invoiceData);
+                for (const item of currentInvoice.items) { const itemRef = doc(inventoryCol, item.id); const currentItemData = inventoryCache.find(i => i.id === item.id); batch.update(itemRef, { stock: currentItemData.stock - item.qty }); }
+                await batch.commit();
+
+                if (paymentMethod === 'UPI (Online)') {
+                    showQrCodeModal(invoiceRef.id, invoiceData, currentInvoice.customer);
+                } else {
+                    renderAndPrintInvoice(invoiceRef.id, invoiceData, currentInvoice.customer);
+                    resetBillingForm();
+                    showAlert('Invoice generated successfully!');
+                    showPage('page-dashboard');
+                }
+            } catch (error) { showAlert(`Failed to generate invoice: ${error.message}`); }
+        }
+
+        async function showQrCodeModal(invoiceId, invoiceData, customerData) {
+            const modal = document.getElementById('qr-modal');
+            const qrCodeContainer = document.getElementById('qr-code');
+            const amountDisplay = document.getElementById('qr-amount');
+            const upiIdDisplay = document.getElementById('qr-upi-id');
+            const confirmBtn = document.getElementById('qr-confirm-btn');
+            const printUnpaidBtn = document.getElementById('qr-print-unpaid-btn');
+            const closeBtn = document.getElementById('qr-close-btn');
+
+            qrCodeContainer.innerHTML = '';
+            // The amount for the QR code is the advance payment. If no advance, it's the full amount.
+            const amountToPay = (invoiceData.advance > 0) ? invoiceData.advance : invoiceData.grandTotal;
+            const amount = amountToPay.toFixed(2);
+            const note = `Inv ${invoiceData.invoiceDisplayId}`;
+            const upiUrl = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
+
+            new QRCode(qrCodeContainer, { text: upiUrl, width: 200, height: 200 });
+            amountDisplay.textContent = `₹${amount}`;
+            upiIdDisplay.textContent = `UPI ID: ${UPI_ID}`;
+            modal.style.display = 'block';
+
+            const closeModalAndReset = () => {
+                modal.style.display = 'none';
+                resetBillingForm();
+                showPage('page-dashboard');
+            };
+
+            confirmBtn.onclick = async () => {
+                // If the user paid the full amount via QR (by leaving advance as 0), update the invoice status.
+                if (invoiceData.advance <= 0 && invoiceData.grandTotal > 0) {
+                    await updateDoc(doc(invoicesCol, invoiceId), { paymentStatus: 'Paid', advance: invoiceData.grandTotal, dueAmount: 0 });
+                    // Update local data for printing
+                    invoiceData.paymentStatus = 'Paid';
+                    invoiceData.advance = invoiceData.grandTotal;
+                    invoiceData.dueAmount = 0;
+                }
+                // If an advance was paid, the invoice is already correctly saved as 'Unpaid'.
+                renderAndPrintInvoice(invoiceId, invoiceData, customerData);
+                showAlert('Payment confirmed and invoice generated!');
+                closeModalAndReset();
+            };
+            printUnpaidBtn.onclick = () => { renderAndPrintInvoice(invoiceId, invoiceData, customerData); closeModalAndReset(); };
+            closeBtn.onclick = () => closeModalAndReset();
+        }
+        function resetBillingForm() {
+            currentInvoice = { customer: null, items: [], discount: 0, gst: 12, subtotal: 0, grandTotal: 0, advance: 0, dueAmount: 0 };
+            document.getElementById('billing-customer-search').value = ''; document.getElementById('billing-customer-details').innerHTML = `<p class="font-semibold">Select a customer to begin.</p>`; document.getElementById('billing-patient-name').value = ''; document.getElementById('billing-doctor-name').value = ''; document.getElementById('billing-prescription').value = ''; document.getElementById('billing-notes').value = ''; document.getElementById('billing-discount').value = 0; document.getElementById('billing-gst').value = 12; document.getElementById('billing-advance').value = 0;
+            renderInvoiceItems(); calculateTotals();
+        }
+
+        function toWords(num) {
+            const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            
+            const numToWords = n => {
+                if (n < 20) return ones[n];
+                const digit = n % 10;
+                return `${tens[Math.floor(n / 10)]}${digit ? ' ' + ones[digit] : ''}`;
+            };
+
+            const inWords = n => {
+                if (n < 100) return numToWords(n);
+                if (n < 1000) return `${ones[Math.floor(n / 100)]} Hundred${n % 100 ? ' ' + numToWords(n % 100) : ''}`;
+                if (n < 100000) return `${inWords(Math.floor(n / 1000))} Thousand${n % 1000 ? ' ' + inWords(n % 1000) : ''}`;
+                if (n < 10000000) return `${inWords(Math.floor(n / 100000))} Lakh${n % 100000 ? ' ' + inWords(n % 100000) : ''}`;
+                return `${inWords(Math.floor(n / 10000000))} Crore${n % 10000000 ? ' ' + inWords(n % 10000000) : ''}`;
+            };
+
+            if (num === 0) return 'Rupees Zero Only';
+            const integerPart = Math.floor(num);
+            const decimalPart = Math.round((num - integerPart) * 100);
+            
+            let words = `Rupees ${inWords(integerPart)}`;
+            if (decimalPart > 0) {
+                words += ` and ${inWords(decimalPart)} Paise`;
+            }
+            return words + ' Only';
+        }
+
+        // --- INVOICE HISTORY & PRINTING ---
+        function renderAndPrintInvoice(invoiceId, invoiceData, customerData) {
+            const printArea = document.getElementById('invoice-print-area');
+            const date = invoiceData.createdAt?.toDate ? invoiceData.createdAt.toDate() : new Date();
+            const displayId = invoiceData.invoiceDisplayId || invoiceId.substring(0, 8);
+            const gstAmount = invoiceData.grandTotal - (invoiceData.subtotal - invoiceData.discount);
+            const grandTotalInWords = toWords(invoiceData.grandTotal);
+
+            const itemsHtml = invoiceData.items.map((item, index) => `
+                <tr class="border-b">
+                    <td class="py-1 px-2 text-left">${index + 1}</td>
+                    <td class="py-1 px-2 text-left">${item.name} (${item.brand})</td>
+                    <td class="py-1 px-2 text-center">${item.qty}</td>
+                    <td class="py-1 px-2 text-right">₹${(item.price || 0).toFixed(2)}</td>
+                    <td class="py-1 px-2 text-right">₹${(item.total || 0).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const singleInvoiceHtml = `
+                <div class="bg-white text-black" style="font-size: 10pt; height: 100%; display: flex; flex-direction: column;">
+                    <!-- Header -->
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h1 class="text-xl font-bold">PANORAMA OPTICALS</h1>
+                            <p class="text-xs">Dutta Building, Main Road, Nirsa, Dhanbad, Jharkhand 828205</p>
+                            <p class="text-xs">Phone: +91 9955048868</p>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-2xl font-bold">INVOICE</h2>
+                            <p class="text-xs"><strong>Invoice No:</strong> ${displayId}</p>
+                            <p class="text-xs"><strong>Date:</strong> ${date.toLocaleDateString()}</p>
+                            <p class="text-xs"><strong>Status:</strong> ${invoiceData.paymentStatus || 'Paid'}</p>
+                        </div>
+                    </div>
+
+                    <!-- Customer & Patient Details -->
+                    <div class="grid grid-cols-2 gap-4 mb-4 text-xs">
+                        <div>
+                            <h3 class="font-bold underline">Bill To:</h3>
+                            <p class="font-semibold">${customerData.name}</p>
+                            <p>${customerData.address || ''}</p>
+                            <p>Ph: ${customerData.phone}</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold underline">Patient Details:</h3>
+                            <p><strong>Patient:</strong> ${invoiceData.patientName || customerData.name}</p>
+                            <p><strong>Referred by:</strong> ${invoiceData.doctorName || 'N/A'}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Prescription -->
+                    ${invoiceData.prescription ? `
+                    <div class="mb-4 text-xs">
+                        <h3 class="font-bold underline">Prescription:</h3>
+                        <div class="border p-2 mt-1 whitespace-pre-wrap">${invoiceData.prescription}</div>
+                    </div>` : ''}
+
+                    <!-- Items Table -->
+                    <table class="w-full text-xs mb-4">
+                        <thead class="bg-gray-100">
+                            <tr class="border-y border-black">
+                                <th class="py-1 px-2 text-left" style="width: 5%;">#</th>
+                                <th class="py-1 px-2 text-left">Item Description</th>
+                                <th class="py-1 px-2 text-center" style="width: 10%;">Qty</th>
+                                <th class="py-1 px-2 text-right" style="width: 15%;">Rate</th>
+                                <th class="py-1 px-2 text-right" style="width: 15%;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsHtml}
+                        </tbody>
+                    </table>
+
+                    <!-- Totals and Footer -->
+                    <div class="flex justify-between items-start mt-4 flex-grow">
+                        <div class="w-3/5 text-xs">
+                            <p><strong>Amount in Words:</strong> ${grandTotalInWords}</p>
+                            <p class="mt-4"><strong>Notes:</strong> ${invoiceData.notes || 'Thank you for your business!'}</p>
+                        </div>
+                        <div class="w-2/5 pl-4 text-xs">
+                            <div class="flex justify-between py-1 border-b"><span>Subtotal:</span><span>₹${(invoiceData.subtotal || 0).toFixed(2)}</span></div>
+                            <div class="flex justify-between py-1 border-b"><span>Discount:</span><span>- ₹${(invoiceData.discount || 0).toFixed(2)}</span></div>
+                            <div class="flex justify-between py-1 border-b"><span>GST (${invoiceData.gstPercent}%):</span><span>+ ₹${gstAmount.toFixed(2)}</span></div>
+                            <div class="flex justify-between py-1 border-b font-bold"><span>Grand Total:</span><span>₹${(invoiceData.grandTotal || 0).toFixed(2)}</span></div>
+                            <div class="flex justify-between py-1 border-b"><span>Advance Paid:</span><span>- ₹${(invoiceData.advance || 0).toFixed(2)}</span></div>
+                            <div class="flex justify-between py-1 font-bold text-red-600"><span>Due Amount:</span><span>₹${(invoiceData.dueAmount || 0).toFixed(2)}</span></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Signature -->
+                    <div class="flex justify-between mt-auto pt-4 text-xs">
+                        <span>Customer's Signature</span>
+                        <span>For PANORAMA OPTICALS</span>
+                    </div>
+                    <p class="text-center mt-4 text-xs">This is a computer generated invoice.</p>
+                </div>
+            `;
+
+            printArea.innerHTML = `
+                <div class="invoice-half-page">${singleInvoiceHtml}</div>
+                <div class="invoice-half-page"></div>
+            `;
+
+            // FIX: Add a short delay to allow the DOM to update before printing
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        // --- EVENT LISTENERS ---
+        function setupEventListeners() {
+            document.getElementById('show-register').addEventListener('click', (e) => { e.preventDefault(); loginForm.classList.add('hidden'); registerForm.classList.remove('hidden'); });
+            document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); registerForm.classList.add('hidden'); loginForm.classList.remove('hidden'); });
+            document.getElementById('login-form-fields').addEventListener('submit', async (e) => { e.preventDefault(); try { await signInWithEmailAndPassword(auth, document.getElementById('login-email').value, document.getElementById('login-password').value); } catch (error) { showAlert(error.message); } });
+            document.getElementById('register-form-fields').addEventListener('submit', async (e) => { e.preventDefault(); const p1 = document.getElementById('register-password').value; const p2 = document.getElementById('register-confirm-password').value; if (p1 !== p2) return showAlert("Passwords do not match."); try { await createUserWithEmailAndPassword(auth, document.getElementById('register-email').value, p1); } catch (error) { showAlert(error.message); } });
+            document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+            document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+            window.addEventListener('click', (event) => { if (event.target == modal) closeModal(); });
+            document.getElementById('inventory-add-btn').addEventListener('click', () => { currentEditId = null; openModal('Add New Item', inventoryFormHtml(), handleInventorySubmit); });
+            document.getElementById('inventory-table').addEventListener('click', async (e) => { const row = e.target.closest('.item-row'); if (!row) return; const id = row.dataset.id; if (e.target.classList.contains('inventory-edit-btn')) { currentEditId = id; openModal('Edit Item', inventoryFormHtml(inventoryCache.find(i => i.id === id)), handleInventorySubmit); } if (e.target.classList.contains('inventory-delete-btn')) { if (await showConfirm('Are you sure?')) { try { await deleteDoc(doc(inventoryCol, id)); showAlert('Item deleted.'); } catch (e) { showAlert(e.message) } } } });
+            document.getElementById('inventory-search').addEventListener('input', (e) => renderInventoryTable(e.target.value));
+            document.getElementById('customers-add-btn').addEventListener('click', () => { currentEditId = null; openModal('Add New Customer', customerFormHtml(), handleCustomerSubmit); });
+            document.getElementById('billing-add-customer-btn').addEventListener('click', () => { currentEditId = null; openModal('Add New Customer', customerFormHtml(), handleCustomerSubmit); });
+            document.getElementById('customers-table').addEventListener('click', e => { const row = e.target.closest('.item-row'); if (row && e.target.classList.contains('customer-edit-btn')) { currentEditId = row.dataset.id; openModal('Edit Customer', customerFormHtml(customersCache.find(c => c.id === currentEditId)), handleCustomerSubmit); } });
+            document.getElementById('customer-search').addEventListener('input', (e) => renderCustomersTable(e.target.value));
+            document.getElementById('billing-customer-search').addEventListener('input', (e) => { const q = e.target.value.toLowerCase(); const div = document.getElementById('billing-customer-results'); if (q.length < 2) return div.classList.add('hidden'); const r = customersCache.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q)); if (r.length > 0) { div.innerHTML = r.map(c => `<div class="p-2 hover:bg-gray-100 cursor-pointer customer-select-item" data-id="${c.id}">${c.name} - ${c.phone}</div>`).join(''); div.classList.remove('hidden'); } else { div.classList.add('hidden'); } });
+            document.getElementById('billing-customer-results').addEventListener('click', e => { if (e.target.classList.contains('customer-select-item')) selectCustomerForBilling(customersCache.find(c => c.id === e.target.dataset.id)); });
+            document.getElementById('billing-item-search').addEventListener('input', e => { const q = e.target.value.toLowerCase(); const div = document.getElementById('billing-item-results'); if (q.length < 2) { selectedItemForBilling = null; return div.classList.add('hidden'); } const r = inventoryCache.filter(i => (i.name || '').toLowerCase().includes(q) || (i.brand || '').toLowerCase().includes(q)); if (r.length > 0) { div.innerHTML = r.map(i => `<div class="p-2 hover:bg-gray-100 cursor-pointer item-select-item" data-id="${i.id}">${i.name} (${i.brand}) - Stock: ${i.stock}</div>`).join(''); div.classList.remove('hidden'); } else { div.classList.add('hidden'); } });
+            document.getElementById('billing-item-results').addEventListener('click', e => { if (e.target.classList.contains('item-select-item')) { selectedItemForBilling = inventoryCache.find(i => i.id === e.target.dataset.id); document.getElementById('billing-item-search').value = `${selectedItemForBilling.name} (${selectedItemForBilling.brand})`; document.getElementById('billing-item-results').classList.add('hidden'); } });
+            document.getElementById('billing-add-item-btn').addEventListener('click', () => { if (!selectedItemForBilling) return showAlert('Please select an item.'); const qty = parseInt(document.getElementById('billing-item-qty').value); if (isNaN(qty) || qty <= 0) return showAlert('Invalid quantity.'); if (qty > selectedItemForBilling.stock) return showAlert(`Not enough stock.`); const existing = currentInvoice.items.find(i => i.id === selectedItemForBilling.id); if (existing) { existing.qty += qty; existing.total = existing.qty * existing.price; } else { currentInvoice.items.push({ ...selectedItemForBilling, qty, total: qty * selectedItemForBilling.price }); } renderInvoiceItems(); calculateTotals(); document.getElementById('billing-item-search').value = ''; document.getElementById('billing-item-qty').value = 1; selectedItemForBilling = null; });
+            document.getElementById('billing-items-table').addEventListener('click', e => { const btn = e.target.closest('.billing-remove-item-btn'); if (btn) { currentInvoice.items.splice(parseInt(btn.dataset.index), 1); renderInvoiceItems(); calculateTotals(); } });
+            ['billing-discount', 'billing-gst', 'billing-advance'].forEach(id => document.getElementById(id).addEventListener('input', calculateTotals));
+            document.getElementById('billing-generate-invoice').addEventListener('click', handleGenerateInvoice);
+            document.getElementById('invoices-table').addEventListener('click', async (e) => {
+                const row = e.target.closest('.item-row');
+                if (!row) return;
+                const id = row.dataset.id;
+
+                if (e.target.closest('.invoice-view-btn')) {
+                    const invoice = invoicesCache.find(i => i.id === id);
+                    const customer = customersCache.find(c => c.id === invoice.customerId);
+                    if (invoice && customer) {
+                        renderAndPrintInvoice(id, invoice, customer);
+                    } else {
+                        showAlert('Could not find invoice/customer details.');
+                    }
+                }
+
+                if (e.target.closest('.mark-paid-btn')) {
+                    const invoiceToUpdate = invoicesCache.find(i => i.id === id);
+                    if (!invoiceToUpdate) return;
+
+                    if (await showConfirm('Are you sure you want to mark this invoice as Paid? This will set the due amount to zero.')) {
+                        try {
+                            await updateDoc(doc(invoicesCol, id), {
+                                paymentStatus: 'Paid',
+                                dueAmount: 0
+                            });
+                            showAlert('Invoice status updated to Paid.');
+                        } catch (err) {
+                            showAlert(`Error updating invoice: ${err.message}`);
+                        }
+                    }
+                }
+            });
+            document.getElementById('invoice-history-search').addEventListener('input', (e) => renderInvoicesTable(e.target.value));
+
+            // Responsive sidebar toggle
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+
+            const openSidebar = () => {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                overlay.classList.remove('hidden');
+            };
+
+            const closeSidebar = () => {
+                sidebar.classList.remove('translate-x-0');
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            };
+
+            if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', openSidebar);
+            if (overlay) overlay.addEventListener('click', closeSidebar);
+
+            sidebar.addEventListener('click', (e) => {
+                // Close sidebar if a link is clicked on mobile
+                if (window.innerWidth < 768 && e.target.closest('a.sidebar-link')) {
+                    closeSidebar();
+                }
+            });
+        }
+
+        // --- START THE APP ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeAuth();
+            setupEventListeners();
+        });
+
+    </script>
+</body>
+
+</html>
